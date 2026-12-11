@@ -32,38 +32,38 @@
 
 ### Решение
 
-1. [inventory](https://github.com/mhfhfmn/ansible_clickhouse/blob/main/playbook/inventory/prod.yml)
+1. [inventory](https://github.com/mhfhfmn/ansible_clickhouse/blob/master/playbook/inventory/prod.yml)
 
 2. Результат выполнения `ansible-playbook -i inventory/prod.yml site.yml`
 
-![screen1](https://github.com/mhfhfmn/ansible_clickhouse/blob/main/img/screen1.jpg)
+![screen1](https://github.com/mhfhfmn/ansible_clickhouse/blmaster/img/screen1.jpg)
 
-![screen2](https://github.com/mhfhfmn/ansible_clickhouse/blob/main/img/screen2.jpg)
+![screen2](https://github.com/mhfhfmn/ansible_clickhouse/blob/master/img/screen2.jpg)
 
 
 5. Результат выполнения `ansible-lint site.yml`
 
-![screen3](https://github.com/mhfhfmn/ansible_clickhouse/blob/main/img/screen3.jpg)
+![screen3](https://github.com/mhfhfmn/ansible_clickhouse/blob/master/img/screen3.jpg)
 
 
 6. Результат выполнения `ansible-playbook -i inventory/prod.yml site.yml --check`
 
-![screen4](https://github.com/mhfhfmn/ansible_clickhouse/blob/main/img/screen4.jpg)
+![screen4](https://github.com/mhfhfmn/ansible_clickhouse/blob/master/img/screen4.jpg)
 
-![screen4](https://github.com/mhfhfmn/ansible_clickhouse/blob/main/img/screen4_1.jpg)
+![screen4](https://github.com/mhfhfmn/ansible_clickhouse/blob/master/img/screen4_1.jpg)
 
 7. Результат выполнения `ansible-playbook -i inventory/prod.yml site.yml --diff`
 
-![diff](https://github.com/mhfhfmn/ansible_clickhouse/blob/main/img/screen5_diff.jpg)
+![diff](https://github.com/mhfhfmn/ansible_clickhouse/blob/master/img/screen5_diff.jpg)
 
-![diff](https://github.com/mhfhfmn/ansible_clickhouse/blob/main/img/screen5_1diff.jpg)
+![diff](https://github.com/mhfhfmn/ansible_clickhouse/blob/master/img/screen5_1diff.jpg)
 
 8. Повторное выполнение с ключом `--diff`
 
-![diff](https://github.com/mhfhfmn/ansible_clickhouse/blob/main/img/screen6_diff.jpg)
+![diff](https://github.com/mhfhfmn/ansible_clickhouse/blob/master/img/screen6_diff.jpg)
 
-![diff](https://github.com/mhfhfmn/ansible_clickhouse/blob/main/img/screen6_1diff.jpg)
+![diff](https://github.com/mhfhfmn/ansible_clickhouse/blob/master/img/screen6_1diff.jpg)
 
-При повторном выполнении playbook все статусы остаются в состоянии "ok", кроме Create Vector table, т.к.  
+При повторном выполнении playbook все статусы остаются в состоянии "ok". Пропускается создание таблицы, т.к. мы добавили проверку на нн существование. 
 
-[Описание playbook](https://github.com/mhfhfmn/ansible_clickhouse/blob/main/README.md)
+[Описание playbook](https://github.com/mhfhfmn/ansible_clickhouse/blob/master/README.md)
