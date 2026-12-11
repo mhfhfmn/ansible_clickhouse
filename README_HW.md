@@ -32,7 +32,7 @@
 
 ### Решение
 
-1. [inventory](https://github.com/mhfhfmn/ansible_clickhouse/blob/master/playbook/inventory/prod.yml)
+1. [inventory файл](https://github.com/mhfhfmn/ansible_clickhouse/blob/master/playbook/inventory/prod.yml)
 
 2. Результат выполнения `ansible-playbook -i inventory/prod.yml site.yml`
 
