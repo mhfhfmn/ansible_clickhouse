@@ -36,7 +36,7 @@
 
 2. Результат выполнения `ansible-playbook -i inventory/prod.yml site.yml`
 
-![screen1](https://github.com/mhfhfmn/ansible_clickhouse/blmaster/img/screen1.jpg)
+![screen1](https://github.com/mhfhfmn/ansible_clickhouse/blob/master/img/screen1.jpg)
 
 ![screen2](https://github.com/mhfhfmn/ansible_clickhouse/blob/master/img/screen2.jpg)
 
