@@ -1,0 +1,193 @@
+---
+- name: Install Clickhouse
+  hosts: clickhouse
+  tags: clickhouse
+  handlers:
+    - name: Start clickhouse service
+      become: true
+      ansible.builtin.service:
+        name: clickhouse-server
+        state: restarted
+        enabled: true
+
+  tasks:
+    - name: Deploy Clickhouse
+      block:
+        - name: Get clickhouse distrib
+          ansible.builtin.get_url:
+            url: "https://packages.clickhouse.com/rpm/stable/{{ item }}-{{ clickhouse_version }}.noarch.rpm"
+            dest: "./{{ item }}-{{ clickhouse_version }}.rpm"
+            mode: "0644"
+          with_items: "{{ clickhouse_packages }}"
+      rescue:
+        - name: Get clickhouse distrib
+          ansible.builtin.get_url:
+            url: "https://packages.clickhouse.com/rpm/stable/clickhouse-common-static-{{ clickhouse_version }}.x86_64.rpm"
+            dest: "./clickhouse-common-static-{{ clickhouse_version }}.rpm"
+            mode: "0644"
+
+    - name: Install clickhouse packages
+      become: true
+      ansible.builtin.yum:
+        name:
+          - clickhouse-common-static-{{ clickhouse_version }}.rpm
+          - clickhouse-client-{{ clickhouse_version }}.rpm
+          - clickhouse-server-{{ clickhouse_version }}.rpm
+        disable_gpg_check: true
+      notify: Start clickhouse service
+
+    - name: Flush handlers
+      ansible.builtin.meta: flush_handlers
+
+    # Ожидание запсука clickhouse перед созданием БД
+    - name: Wait Clickhouse reasdy
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 9000
+        state: started
+        timeout: 60
+        delay: 5
+
+    - name: Create database
+      tags: db_create
+      ansible.builtin.command: "clickhouse-client --host 127.0.0.1 -q 'create database logs;'"
+      register: create_db
+      failed_when: create_db.rc != 0 and create_db.rc != 82
+      changed_when: create_db.rc == 0
+
+    - name: Check table exists first
+      tags: db_create
+      ansible.builtin.command: >
+        clickhouse-client --host 127.0.0.1 -q "EXISTS TABLE logs.vector_logs"
+      register: before
+      changed_when: false
+      failed_when: false
+
+    - name: Create Vector table
+      tags: db_create
+      ansible.builtin.command: >
+        clickhouse-client --host 127.0.0.1 -q "
+        CREATE TABLE logs.vector_logs (
+        message String
+        ) ENGINE = MergeTree()
+        ORDER BY tuple()"
+      when: before.stdout | trim != '1'
+      changed_when: true
+
+    # Разрешаем слушать не только на localhost
+    - name: ClickHouse listen host cfg
+      become: true
+      ansible.builtin.copy:
+        dest: /etc/clickhouse-server/config.d/listen.xml
+        content: |
+          <clickhouse>
+              <listen_host>0.0.0.0</listen_host>
+          </clickhouse>
+        mode: "0644"
+      notify: Start clickhouse service
+
+    # Открыть порт на фаерволе
+    - name: Open Clickhouse port
+      become: true
+      ansible.posix.firewalld:
+        port: 8123/tcp
+        permanent: true
+        state: enabled
+        immediate: true
+
+- name: Install Vector
+  hosts: vector
+  tags: vector
+  handlers:
+    - name: Restart Vector
+      become: true
+      ansible.builtin.service:
+        name: vector
+        state: restarted
+    - name: Reload system daemon
+      become: true
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+  tasks:
+    - name: Create Vector temp directory for archive
+      ansible.builtin.file:
+        path: /tmp/vector_install
+        state: directory
+        mode: "0755"
+
+    - name: Create Vector data directory
+      become: true
+      ansible.builtin.file:
+        path: "{{ vector_data_dir }}"
+        state: directory
+        mode: "0755"
+
+    # Скачивание с перезапуском из-за возможных сетевых проблем и отбоя по таймауту
+    - name: Download Vector archive
+      ansible.builtin.get_url:
+        url: "https://install.datadoghq.com/vector/{{ vector_version }}/vector-{{ vector_version }}-x86_64-unknown-linux-musl.tar.gz"
+        dest: "/tmp/vector_install/vector-{{ vector_version }}.tar.gz"
+        mode: "0644"
+        timeout: 60
+      register: vector_download
+      retries: 3
+      delay: 10
+      until: vector_download is succeeded
+
+    - name: Unarchive Vector
+      ansible.builtin.unarchive:
+        src: "/tmp/vector_install/vector-{{ vector_version }}.tar.gz"
+        dest: /tmp/vector_install/
+        remote_src: true
+
+    - name: Copy Vector binary to /usr/bin
+      ansible.builtin.copy:
+        src: "/tmp/vector_install/vector-x86_64-unknown-linux-musl/bin/vector"
+        dest: /usr/bin/vector
+        mode: "0755"
+        remote_src: true
+
+    - name: Create Vector config directory
+      ansible.builtin.file:
+        path: "{{ vector_config_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Deploy Vector config from template
+      ansible.builtin.template:
+        src: "vector.yaml.j2"
+        dest: "{{ vector_config_dir }}/vector.yaml"
+        mode: "0644"
+      notify: Restart Vector
+
+    # System unit для vector
+    - name: Create Vector systemd service file
+      become: true
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/vector.service
+        content: |
+          [Unit]
+          Description=Vector
+          Documentation=https://vector.dev
+          After=network-online.target
+          Requires=network-online.target
+
+          [Service]
+          User=root
+          Group=root
+          ExecStart=/usr/bin/vector --config {{ vector_config_dir }}/vector.yaml
+          Restart=no
+          Type=simple
+
+          [Install]
+          WantedBy=multi-user.target
+        mode: "0644"
+      notify: Reload system daemon
+
+    - name: Vector is start and enable
+      become: true
+      ansible.builtin.systemd:
+        name: vector
+        state: started
+        enabled: true

@@ -1,0 +1,15 @@
+---
+clickhouse:
+  hosts:
+    clickhouse-01:
+      ansible_host: 10.100.0.156
+      ansible_user: root
+      ansible_password: Qwerty123
+      ansible_ssh_common_args: '-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+vector:
+  hosts:
+    vector-01:
+      ansible_host: 10.100.0.158
+      ansible_user: root
+      ansible_password: Qwerty123
+      ansible_ssh_common_args: '-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'

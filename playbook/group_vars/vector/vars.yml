@@ -1,0 +1,4 @@
+---
+vector_version: "0.62.0"
+vector_config_dir: "/etc/vector"
+vector_data_dir: "/var/lib/vector"
